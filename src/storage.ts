@@ -8,6 +8,7 @@
 
 import type { AuthUser, BrandAccess, StorageConfig } from './types.js';
 import { DEFAULT_STORAGE_KEYS } from './config.js';
+import { validateUser, isValidTokenFormat } from './validation.js';
 
 // ============================================
 // Storage Configuration
@@ -72,7 +73,16 @@ function isStorageAvailable(): boolean {
 
 export function getAuthToken(): string | null {
   if (!isStorageAvailable()) return null;
-  return localStorage.getItem(storageConfig.tokenKey);
+  const token = localStorage.getItem(storageConfig.tokenKey);
+
+  // Validate token format before returning
+  if (token && !isValidTokenFormat(token)) {
+    console.warn('[auth-sdk] Invalid token format in storage, removing');
+    localStorage.removeItem(storageConfig.tokenKey);
+    return null;
+  }
+
+  return token;
 }
 
 export function setAuthToken(token: string): void {
@@ -80,6 +90,13 @@ export function setAuthToken(token: string): void {
     console.warn('[auth-sdk] localStorage not available, token not persisted');
     return;
   }
+
+  // Validate token format before storing
+  if (!isValidTokenFormat(token)) {
+    console.error('[auth-sdk] Attempted to store invalid token format');
+    return;
+  }
+
   localStorage.setItem(storageConfig.tokenKey, token);
 }
 
@@ -98,9 +115,20 @@ export function getStoredUser<T = AuthUser>(): T | null {
   if (!stored) return null;
 
   try {
-    return JSON.parse(stored) as T;
+    const parsed = JSON.parse(stored);
+
+    // Validate user data before returning
+    const validated = validateUser(parsed);
+    if (!validated) {
+      console.warn('[auth-sdk] Invalid user data in storage, removing');
+      localStorage.removeItem(storageConfig.userKey);
+      return null;
+    }
+
+    return validated as T;
   } catch (error) {
     console.error('[auth-sdk] Failed to parse stored user:', error);
+    localStorage.removeItem(storageConfig.userKey);
     return null;
   }
 }
@@ -110,8 +138,16 @@ export function setStoredUser<T = AuthUser>(user: T): void {
     console.warn('[auth-sdk] localStorage not available, user not persisted');
     return;
   }
+
+  // Validate and sanitize user data before storing
+  const validated = validateUser(user);
+  if (!validated) {
+    console.error('[auth-sdk] Attempted to store invalid user data');
+    return;
+  }
+
   try {
-    localStorage.setItem(storageConfig.userKey, JSON.stringify(user));
+    localStorage.setItem(storageConfig.userKey, JSON.stringify(validated));
   } catch (error) {
     console.error('[auth-sdk] Failed to store user:', error);
   }

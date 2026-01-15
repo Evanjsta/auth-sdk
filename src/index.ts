@@ -88,6 +88,33 @@ export {
 
 export { AuthServiceError } from './errors.js';
 
+// ============================================
+// JWT Utilities
+// ============================================
+
+export {
+  decodeJwt,
+  isTokenExpired,
+  getTokenExpiration,
+  getTokenTimeRemaining,
+  getUserIdFromToken,
+  getEmailFromToken,
+  type JwtPayload,
+} from './jwt.js';
+
+// ============================================
+// Validation Utilities
+// ============================================
+
+export {
+  validateUser,
+  validateCrossTabState,
+  isValidEmail,
+  isValidUrl,
+  isValidTokenFormat,
+  sanitizeString,
+} from './validation.js';
+
 // NOTE: React hooks are exported separately via the './react' subpath
 // Import them with: import { useLogin, ... } from '@dripedge-io/auth-sdk/react'
 

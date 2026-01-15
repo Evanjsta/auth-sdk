@@ -22,6 +22,8 @@ import { create, StateCreator, StoreApi, UseBoundStore } from 'zustand';
 import { persist, PersistOptions } from 'zustand/middleware';
 import type { AuthUser } from './types.js';
 import { DEFAULT_STORAGE_KEYS } from './config.js';
+import { isTokenExpired } from './jwt.js';
+import { validateCrossTabState, validateUser, isValidTokenFormat } from './validation.js';
 
 // Type for the bound store
 type AuthBoundStore = UseBoundStore<StoreApi<AuthStore>>;
@@ -130,14 +132,33 @@ export function createAuthStore(options: CreateAuthStoreOptions = {}) {
     setError: (error) => set({ error }),
 
     login: (user, token) => {
+      // Validate token format
+      if (!isValidTokenFormat(token)) {
+        set({ error: 'Invalid token format', isLoading: false });
+        return;
+      }
+
+      // Check if token is already expired
+      if (isTokenExpired(token)) {
+        set({ error: 'Token is expired', isLoading: false });
+        return;
+      }
+
+      // Validate and sanitize user data
+      const validatedUser = validateUser(user);
+      if (!validatedUser) {
+        set({ error: 'Invalid user data', isLoading: false });
+        return;
+      }
+
       set({
-        user,
+        user: validatedUser,
         token,
         isAuthenticated: true,
         isLoading: false,
         error: null,
       });
-      onLogin?.(user, token);
+      onLogin?.(validatedUser, token);
     },
 
     logout: () => {
@@ -216,20 +237,35 @@ function setupCrossTabSync(
         try {
           const parsed = JSON.parse(event.newValue);
           if (parsed.state) {
-            const { user, token, isAuthenticated } = parsed.state;
-            if (isAuthenticated && user && token) {
+            // Validate the cross-tab state before accepting
+            const validatedState = validateCrossTabState(parsed.state);
+
+            if (!validatedState) {
+              // Invalid data from cross-tab - ignore it
+              console.warn('[auth-sdk] Invalid cross-tab auth state received, ignoring');
+              return;
+            }
+
+            if (validatedState.isAuthenticated && validatedState.user && validatedState.token) {
+              // Additional check: verify token isn't expired
+              if (isTokenExpired(validatedState.token)) {
+                console.warn('[auth-sdk] Expired token received from cross-tab, logging out');
+                useStore.getState().logout();
+                return;
+              }
+
               useStore.setState({
-                user,
-                token,
+                user: validatedState.user,
+                token: validatedState.token,
                 isAuthenticated: true,
                 isLoading: false,
               });
-            } else if (!isAuthenticated) {
+            } else if (!validatedState.isAuthenticated) {
               useStore.getState().logout();
             }
           }
         } catch {
-          // Ignore JSON parse errors
+          // Ignore JSON parse errors - don't trust malformed data
         }
       }
     }
