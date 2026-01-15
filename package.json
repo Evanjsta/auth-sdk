@@ -1,0 +1,88 @@
+{
+  "name": "@dripedge-io/auth-sdk",
+  "version": "0.1.0",
+  "description": "TypeScript SDK for DripEdge Authentication Service - Login, Session Management, Password Reset",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "require": "./dist/index.js",
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    },
+    "./react": {
+      "require": "./dist/react.js",
+      "import": "./dist/react.js",
+      "types": "./dist/react.d.ts"
+    },
+    "./store": {
+      "require": "./dist/store.js",
+      "import": "./dist/store.js",
+      "types": "./dist/store.d.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc --watch",
+    "prepublishOnly": "npm run build",
+    "test": "echo \"No tests yet\" && exit 0"
+  },
+  "keywords": [
+    "dripedge",
+    "auth",
+    "authentication",
+    "sdk",
+    "typescript",
+    "oauth",
+    "jwt"
+  ],
+  "author": "DripEdge Team",
+  "license": "ISC",
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dripedge-io/platform.git",
+    "directory": "packages/sdk/auth"
+  },
+  "bugs": {
+    "url": "https://github.com/dripedge-io/platform/issues"
+  },
+  "homepage": "https://github.com/dripedge-io/platform/tree/main/packages/sdk/auth#readme",
+  "dependencies": {
+    "axios": "^1.6.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.9.0",
+    "@types/react": "^19.2.7",
+    "typescript": "^5.2.2",
+    "zustand": "^5.0.10"
+  },
+  "peerDependencies": {
+    "@tanstack/react-query": ">=5.0.0",
+    "react": ">=17.0.0",
+    "zustand": ">=4.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "@tanstack/react-query": {
+      "optional": true
+    },
+    "zustand": {
+      "optional": true
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
